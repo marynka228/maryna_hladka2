@@ -52,7 +52,7 @@ namespace maryna_hladka2.Services
                 return;
             }
 
-            _logger.LogInformation("Deep link: відкриваємо студента {Name}", student.FullName);
+            _logger.LogInformation("Deep link: відкриваємо студента Id={Id}", student.Id);
             await shell.GoToAsync("studentdetail", new Dictionary<string, object>
             {
                 { "SelectedStudent", student }
