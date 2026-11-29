@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="maryna_hladka2.Views.SettingsPage"
@@ -6,6 +6,22 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16">
+
+            <Label Text="Обліковий запис" FontSize="22" FontAttributes="Bold" />
+            <Label Text="{Binding CurrentUserInfo}" />
+
+            <HorizontalStackLayout Spacing="12">
+                <Label Text="Вхід за біометрією" VerticalOptions="Center" />
+                <Switch IsToggled="{Binding IsBiometricEnabled, Mode=TwoWay}" />
+            </HorizontalStackLayout>
+
+            <Button Text="Керування користувачами"
+                    Command="{Binding OpenUserManagementCommand}"
+                    IsVisible="{Binding IsAdminPanelVisible}" />
+            <Button Text="Перевірити сертифікат-пінінг" Command="{Binding CheckPinningCommand}" />
+            <Button Text="Вийти" Command="{Binding LogoutCommand}" BackgroundColor="DarkSlateGray" />
+
+            <BoxView HeightRequest="1" Color="Gray" Margin="0,10" />
 
             <Label Text="Вигляд" FontSize="22" FontAttributes="Bold" />
 
@@ -40,6 +56,13 @@
                    Placeholder="Наприклад, 1" />
             <Button Text="Відкрити студента за посиланням"
                     Command="{Binding TestDeepLinkCommand}" />
+
+            <BoxView HeightRequest="1" Color="Gray" Margin="0,10" />
+
+            <Label Text="Діагностика (лабораторна 5)" FontSize="22" FontAttributes="Bold" />
+            <Button Text="Записати в журнал усі рівні" Command="{Binding LogDemoCommand}" />
+            <Button Text="Необроблений виняток у Task" Command="{Binding UnobservedTaskCommand}" />
+            <Button Text="Штучний краш застосунку" Command="{Binding CrashCommand}" BackgroundColor="DarkRed" />
 
         </VerticalStackLayout>
     </ScrollView>

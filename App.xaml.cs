@@ -9,14 +9,16 @@ namespace maryna_hladka2
         private readonly IAppStateService _appState;
         private readonly IThemeService _theme;
         private readonly ISyncService _sync;
+        private readonly IAppNavigator _navigator;
 
-        public App(ILogger<App> logger, IAppStateService appState, IThemeService theme, ISyncService sync)
+        public App(ILogger<App> logger, IAppStateService appState, IThemeService theme, ISyncService sync, IAppNavigator navigator)
         {
             InitializeComponent();
             _logger = logger;
             _appState = appState;
             _theme = theme;
             _sync = sync;
+            _navigator = navigator;
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
@@ -24,7 +26,8 @@ namespace maryna_hladka2
             _theme.ApplyStoredTheme();
             _sync.Start();   // запускаємо стеження за мережею та чергою
 
-            var window = new Window(new AppShell());
+            // Починаємо з екрана входу; після автентифікації його замінює AppShell (див. AppNavigator)
+            var window = new Window(_navigator.CreateLoginPage());
 
             window.Created += (s, e) => _logger.LogInformation("Window.Created: вікно створено");
             window.Activated += (s, e) => _logger.LogInformation("Window.Activated: застосунок на передньому плані");

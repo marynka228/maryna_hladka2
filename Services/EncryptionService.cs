@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace maryna_hladka2.Services
 {
@@ -9,7 +10,10 @@ namespace maryna_hladka2.Services
     {
         private const string KeyName = "db_aes_key";
         private readonly SemaphoreSlim _lock = new(1, 1);
+        private readonly ILogger<EncryptionService> _logger;
         private byte[]? _key;
+
+        public EncryptionService(ILogger<EncryptionService> logger) => _logger = logger;
 
         private async Task<byte[]> GetKeyAsync()
         {
@@ -21,7 +25,8 @@ namespace maryna_hladka2.Services
                 if (_key is not null) return _key;
 
                 string? b64 = null;
-                try { b64 = await SecureStorage.Default.GetAsync(KeyName); } catch { }
+                try { b64 = await SecureStorage.Default.GetAsync(KeyName); }
+                catch (Exception ex) { _logger.LogWarning(ex, "SecureStorage недоступний для читання ключа"); }
 
                 // Запасний варіант: на Windows без пакування SecureStorage може бути недоступний
                 if (string.IsNullOrEmpty(b64))
@@ -34,7 +39,12 @@ namespace maryna_hladka2.Services
                 {
                     b64 = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
                     try { await SecureStorage.Default.SetAsync(KeyName, b64); }
-                    catch { Preferences.Set(KeyName, b64); }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "SecureStorage недоступний для запису, ключ збережено в Preferences");
+                        Preferences.Set(KeyName, b64);
+                    }
+                    _logger.LogInformation("Згенеровано новий ключ шифрування");   // сам ключ не логуємо
                 }
 
                 _key = Convert.FromBase64String(b64);
@@ -84,8 +94,9 @@ namespace maryna_hladka2.Services
                 var plain = decryptor.TransformFinalBlock(all, 16, all.Length - 16);
                 return Encoding.UTF8.GetString(plain);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Не вдалося розшифрувати значення");
                 return "[не вдалося розшифрувати]";
             }
         }
