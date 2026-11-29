@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using Microsoft.Extensions.Logging;
 using maryna_hladka2.Models;
 using maryna_hladka2.Services;
 
@@ -9,6 +10,7 @@ namespace maryna_hladka2.ViewModels
     public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
     {
         private readonly IStudentRepository _repository;
+        private readonly ILogger<StudentDetailViewModel> _logger;
         private Student? _originalStudent;
 
         private string _fullName = string.Empty;
@@ -50,9 +52,10 @@ namespace maryna_hladka2.ViewModels
         public ICommand GoBackCommand { get; }
         public ICommand SaveCommand { get; }
 
-        public StudentDetailViewModel(IStudentRepository repository)
+        public StudentDetailViewModel(IStudentRepository repository, ILogger<StudentDetailViewModel> logger)
         {
             _repository = repository;
+            _logger = logger;
             GoBackCommand = new Command(async () => await Shell.Current.GoToAsync(".."));
             SaveCommand = new Command(async () => await SaveAsync());
         }
@@ -62,6 +65,7 @@ namespace maryna_hladka2.ViewModels
             if (query.TryGetValue("SelectedStudent", out var value) && value is Student student)
             {
                 _originalStudent = student;
+                _logger.LogDebug("Відкрито картку студента Id={Id}", student.Id);
                 FullName = student.FullName;
                 Group = student.Group;
                 AverageScore = student.AverageScore;
@@ -74,14 +78,27 @@ namespace maryna_hladka2.ViewModels
 
         private async Task SaveAsync()
         {
-            if (_originalStudent is null) return;
+            if (_originalStudent is null)
+            {
+                _logger.LogWarning("Збереження картки без вибраного студента");
+                return;
+            }
 
             _originalStudent.FullName = FullName;
             _originalStudent.Group = Group;
             _originalStudent.AverageScore = AverageScore;
             _originalStudent.DocumentNumber = DocumentNumber;
 
-            await _repository.SaveAsync(_originalStudent);
+            try
+            {
+                await _repository.SaveAsync(_originalStudent);
+                _logger.LogInformation("Картку студента Id={Id} збережено", _originalStudent.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Не вдалося зберегти картку студента Id={Id}", _originalStudent.Id);
+                return;   // лишаємося на сторінці, щоб користувач не втратив введене
+            }
 
             await Shell.Current.GoToAsync("..");
         }

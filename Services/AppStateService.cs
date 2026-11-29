@@ -29,8 +29,7 @@ namespace maryna_hladka2.Services
             Preferences.Set(KeyGroup, Draft.Group ?? string.Empty);
             Preferences.Set(KeyScore, Draft.AverageScore);
             Preferences.Set(KeyLastPage, CurrentPage ?? string.Empty);
-            _logger.LogInformation("Стан збережено: '{Name}', '{Group}', {Score}",
-                Draft.FullName, Draft.Group, Draft.AverageScore);
+            _logger.LogInformation("Стан збережено: група '{Group}', бал {Score}", Draft.Group, Draft.AverageScore);
         }
 
         public void LoadFromPreferences()
@@ -39,8 +38,7 @@ namespace maryna_hladka2.Services
             Draft.Group = Preferences.Get(KeyGroup, string.Empty);
             Draft.AverageScore = Preferences.Get(KeyScore, 0.0);
             CurrentPage = Preferences.Get(KeyLastPage, string.Empty);
-            _logger.LogInformation("Стан відновлено: '{Name}', '{Group}', {Score}",
-                Draft.FullName, Draft.Group, Draft.AverageScore);
+            _logger.LogInformation("Стан відновлено: група '{Group}', бал {Score}", Draft.Group, Draft.AverageScore);
         }
     }
 }

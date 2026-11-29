@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="maryna_hladka2.Views.LoginPage"
+             Title="Вхід">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="30" Spacing="14" VerticalOptions="Center">
+
+            <Label Text="Вхід у систему" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+
+            <Entry Text="{Binding Login, Mode=TwoWay}" Placeholder="Логін" Keyboard="Email" />
+            <Entry Text="{Binding Password, Mode=TwoWay}" Placeholder="Пароль" IsPassword="True" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" IsVisible="{Binding HasError}" />
+
+            <Button Text="Увійти" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <Button Text="Увійти за біометрією"
+                    Command="{Binding BiometricLoginCommand}"
+                    IsVisible="{Binding IsBiometricButtonVisible}"
+                    IsEnabled="{Binding IsNotBusy}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <Label Text="{Binding HintText}" FontSize="12" Opacity="0.6" HorizontalTextAlignment="Center" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using Microsoft.Extensions.Logging;
 using maryna_hladka2.Models;
 using maryna_hladka2.Services;
 
@@ -12,6 +13,8 @@ namespace maryna_hladka2.ViewModels
         private readonly Student _student = new();
         private readonly IAppStateService _appState;
         private readonly IStudentRepository _repository;
+        private readonly ILogger<StudentViewModel> _logger;
+        private readonly ISessionService _session;
 
         public string FullName
         {
@@ -90,10 +93,12 @@ namespace maryna_hladka2.ViewModels
         public ICommand DeleteCommand { get; }
         public ICommand LoadCommand { get; }
 
-        public StudentViewModel(IAppStateService appState, IStudentRepository repository)
+        public StudentViewModel(IAppStateService appState, IStudentRepository repository, ILogger<StudentViewModel> logger, ISessionService session)
         {
             _appState = appState;
             _repository = repository;
+            _logger = logger;
+            _session = session;
 
             _student.FullName = _appState.Draft.FullName;
             _student.Group = _appState.Draft.Group;
@@ -111,10 +116,16 @@ namespace maryna_hladka2.ViewModels
             try
             {
                 IsBusy = true;
+                _logger.LogInformation("Завантаження списку студентів розпочато");
                 var list = await _repository.GetAllAsync();
                 Students.Clear();
                 foreach (var s in list)
                     Students.Add(s);
+                _logger.LogInformation("Список студентів завантажено, кількість: {Count}", list.Count);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Помилка завантаження списку студентів");
             }
             finally
             {
@@ -124,6 +135,9 @@ namespace maryna_hladka2.ViewModels
 
         private async Task AddStudentAsync()
         {
+            // ПІБ і номер документа в журнал не пишемо: це персональні дані
+            _logger.LogInformation("Додавання студента, група {Group}, середній бал {Score:F2}", Group, AverageScore);
+
             var student = new Student
             {
                 FullName = FullName,
@@ -132,8 +146,18 @@ namespace maryna_hladka2.ViewModels
                 DocumentNumber = DocumentNumber
             };
 
-            await _repository.SaveAsync(student);
-            Students.Add(student);
+            try
+            {
+                await _repository.SaveAsync(student);
+                Students.Add(student);
+                _logger.LogInformation("Студента додано, Id={Id}", student.Id);
+            }
+            catch (Exception ex)
+            {
+                // Без catch виняток у fire-and-forget Task лишився б непоміченим
+                _logger.LogError(ex, "Не вдалося додати студента");
+                return;
+            }
 
             FullName = string.Empty;
             Group = string.Empty;
@@ -143,14 +167,37 @@ namespace maryna_hladka2.ViewModels
 
         private async Task DeleteAsync(Student? student)
         {
-            if (student is null) return;
-            await _repository.DeleteAsync(student);
-            Students.Remove(student);
+            // Перевірка ролі на рівні команди: приховати кнопку недостатньо, її легко обійти
+            if (!_session.IsInRole(UserRole.Administrator))
+            {
+                _logger.LogWarning("Відмова в доступі: видалення студента, роль {Role}", _session.CurrentRole);
+                await Shell.Current.DisplayAlert("Доступ заборонено",
+                    "Видалення записів доступне лише адміністратору", "OK");
+                return;
+            }
+
+            if (student is null)
+            {
+                _logger.LogWarning("Видалення без вибраного студента, операцію пропущено");
+                return;
+            }
+
+            try
+            {
+                await _repository.DeleteAsync(student);
+                Students.Remove(student);
+                _logger.LogInformation("Студента видалено, Id={Id}", student.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Не вдалося видалити студента Id={Id}", student.Id);
+            }
         }
 
         private async Task OpenDetailsAsync(Student? student)
         {
             if (student is null) return;
+            _logger.LogDebug("Відкриття деталей студента Id={Id}", student.Id);
             await Shell.Current.GoToAsync("studentdetail", new Dictionary<string, object>
             {
                 { "SelectedStudent", student }
